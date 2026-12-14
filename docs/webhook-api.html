@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Easy Sync — Webhook / API</title>
+<style>
+  :root {
+    --bg: #f7f7f5;
+    --surface: #ffffff;
+    --ink: #16181a;
+    --ink-2: #4a4e53;
+    --ink-3: #7c8288;
+    --line: rgba(22, 24, 26, 0.10);
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --in: #0f766e;
+    --out: #b42318;
+    --code-bg: #1b1d1f;
+    --code-ink: #e8e9ea;
+    --code-muted: #8f9599;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.65 -apple-system, "Segoe UI", "Noto Sans Thai", "Sarabun", sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 56px 28px 96px; }
+
+  header { padding-bottom: 32px; border-bottom: 1px solid var(--line); }
+  .eyebrow {
+    font-size: 12px; letter-spacing: 0.04em; color: var(--ink-3);
+    text-transform: uppercase; margin: 0 0 12px;
+  }
+  h1 { font-size: 32px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 12px; }
+  .lede { font-size: 16px; color: var(--ink-2); margin: 0; max-width: 60ch; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .chip {
+    font-size: 12.5px; color: var(--ink-2); background: var(--surface);
+    border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px;
+  }
+  .chip b { color: var(--ink); font-weight: 600; }
+
+  section { padding-top: 40px; }
+  h2 {
+    font-size: 20px; font-weight: 600; margin: 0 0 6px; letter-spacing: -0.005em;
+    display: flex; align-items: baseline; gap: 10px;
+  }
+  h2 .num { font-size: 12.5px; color: var(--ink-3); font-weight: 400; font-variant-numeric: tabular-nums; }
+  h3 { font-size: 15px; font-weight: 600; margin: 24px 0 8px; }
+  p { margin: 0 0 12px; color: var(--ink-2); }
+  p.lead { color: var(--ink); }
+  ul { margin: 0 0 12px; padding-left: 20px; color: var(--ink-2); }
+  li { margin: 4px 0; }
+  code {
+    font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+    font-size: 13px; background: var(--accent-soft); color: #0b5b54;
+    padding: 1px 5px; border-radius: 4px;
+  }
+  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+
+  pre {
+    background: var(--code-bg); color: var(--code-ink);
+    border-radius: 10px; padding: 16px 18px; margin: 12px 0 16px;
+    overflow-x: auto; font-size: 12.5px; line-height: 1.7;
+    font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+  }
+  pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+  pre .k { color: #7fd1c7; }
+  pre .s { color: #d3c58f; }
+  pre .n { color: #d9a5a0; }
+  pre .c { color: var(--code-muted); }
+
+  .table-scroll { overflow-x: auto; margin: 12px 0 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; color: var(--ink); font-size: 12.5px; background: rgba(22,24,26,0.03); }
+  td { color: var(--ink-2); }
+  td code { white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: 0; }
+  .cols { display: flex; flex-wrap: wrap; gap: 12px; }
+
+  .note {
+    border-left: 2px solid var(--accent); background: var(--surface);
+    border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 14px 0 16px;
+    font-size: 14px; color: var(--ink-2);
+  }
+  .note b { color: var(--ink); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 14px 0 18px; }
+  .cell { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .cell .label { font-size: 12px; color: var(--ink-3); margin-bottom: 4px; }
+  .cell .value { font-size: 16px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .cell .sub { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+
+  .seat { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+  .seat.in { background: var(--in); }
+  .seat.out { background: var(--out); }
+  .seat.unk { background: #8b8f94; }
+
+  footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-3); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Easy Sync · Android</p>
+  <h1>Webhook / API Reference</h1>
+  <p class="lede">
+    แอป Easy Sync อ่านการแจ้งเตือน Mobile Banking แล้วส่งธุรกรรมเป็น <code>POST</code> JSON ไปยัง endpoint ที่ผู้ใช้กรอกเอง
+    เอกสารนี้สรุปสัญญาข้อมูล (contract) ที่ปลายทางต้องรองรับ ทั้งโหมด JSON ปกติและโหมด Discord webhook
+  </p>
+  <div class="meta">
+    <span class="chip">App version <b>1.4.0</b></span>
+    <span class="chip">Method <b>POST</b></span>
+    <span class="chip">Content-Type <b>application/json</b></span>
+    <span class="chip">Timeout <b>12 s</b></span>
+  </div>
+</header>
+
+<section>
+  <h2><span class="num">01</span>ภาพรวมการทำงาน</h2>
+  <p class="lead">แอปจะส่งข้อมูลก็ต่อเมื่อข้อความผ่านตัวกรองแล้วเท่านั้น</p>
+  <ul>
+    <li>รับ notification จากแอปธนาคารที่อยู่ใน allowlist (เช่น K PLUS, MAKE by KBank, SCB EASY)</li>
+    <li>ตัดแพ็กเกจที่ต้องห้าม (Shopee, TikTok, โซเชียล) และข้อความโฆษณา/โปรโมชัน</li>
+    <li>ตัดรายการที่ไม่สำเร็จ (บัตรถูกปฏิเสธ) เพราะเงินไม่เคลื่อน</li>
+    <li>กันรายการซ้ำก่อนส่ง และเก็บคิวไว้ retry เมื่อส่งไม่สำเร็จ</li>
+    <li>ส่งแบบ background thread ไม่บล็อก UI</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="num">02</span>Endpoint และ Header</h2>
+  <p>กรอก endpoint ในแอปที่หน้า <b>API</b> รองรับเฉพาะ <code>http</code> และ <code>https</code> เท่านั้น</p>
+<pre><code><span class="c"># ตัวอย่าง endpoint</span>
+https://your-domain.example/easysync/webhook</code></pre>
+
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Header</th><th>ค่าที่แอปส่ง</th></tr></thead>
+      <tbody>
+        <tr><td><code>Content-Type</code></td><td><code>application/json; charset=utf-8</code></td></tr>
+        <tr><td><code>Accept</code></td><td><code>application/json, text/plain, */*</code></td></tr>
+        <tr><td><code>User-Agent</code></td><td><code>EasySync-Android/1.2</code></td></tr>
+        <tr><td>Timeout</td><td>connect 12 วินาที / read 12 วินาที</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note">
+    <b>การตอบกลับ:</b> ถ้าปลายทางตอบสถานะ <code>2xx</code> แอปจะถือว่าส่งสำเร็จและตัดออกจากคิว
+    สถานะอื่นทั้งหมด (หรือ timeout) จะถูกเก็บเป็น “รอส่ง” และ retry ภายหลัง
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">03</span>Payload — โหมด JSON ปกติ</h2>
+  <p>ใช้เมื่อ endpoint ไม่ใช่ Discord webhook</p>
+<pre><code>{
+  <span class="k">"event_id"</span>: <span class="s">"com.kasikorn.retail.mbanking.wap:a1b2c3d4:1783500000000"</span>,
+  <span class="k">"fingerprint"</span>: <span class="s">"a1b2c3d4e5f6"</span>,
+  <span class="k">"source"</span>: <span class="s">"notification"</span>,
+  <span class="k">"package_name"</span>: <span class="s">"com.kasikorn.retail.mbanking.wap"</span>,
+  <span class="k">"app_name"</span>: <span class="s">"K PLUS"</span>,
+  <span class="k">"title"</span>: <span class="s">"เงินเข้า"</span>,
+  <span class="k">"text"</span>: <span class="s">"รับโอน 1,234.56 บาท"</span>,
+  <span class="k">"raw_text"</span>: <span class="s">"เงินเข้า รับโอน 1,234.56 บาท"</span>,
+  <span class="k">"direction"</span>: <span class="s">"IN"</span>,
+  <span class="k">"amount"</span>: <span class="n">1234.56</span>,
+  <span class="k">"amount_cents"</span>: <span class="n">123456</span>,
+  <span class="k">"amount_text"</span>: <span class="s">"1,234.56"</span>,
+  <span class="k">"currency"</span>: <span class="s">"THB"</span>,
+  <span class="k">"occurred_at"</span>: <span class="n">1783500000000</span>,
+  <span class="k">"received_at"</span>: <span class="n">1783500000123</span>,
+  <span class="k">"device_id"</span>: <span class="s">"generated-device-id"</span>,
+  <span class="k">"app_version"</span>: <span class="s">"1.4.0"</span>
+}</code></pre>
+
+  <h3>คำอธิบายฟิลด์</h3>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Field</th><th>Type</th><th>ความหมาย</th></tr></thead>
+      <tbody>
+        <tr><td><code>event_id</code></td><td>string</td><td>รหัสรายการ ไม่ซ้ำ ใช้เป็น idempotency key ฝั่งปลายทางได้</td></tr>
+        <tr><td><code>fingerprint</code></td><td>string</td><td>ลายนิ้วมือข้อความ ใช้ตรวจรายการซ้ำในเครื่อง</td></tr>
+        <tr><td><code>source</code></td><td>string</td><td><code>notification</code> = จาก notification จริง, <code>manual_test</code> = กดปุ่มส่งทดสอบ</td></tr>
+        <tr><td><code>package_name</code></td><td>string</td><td>แพ็กเกจของแอปต้นทาง</td></tr>
+        <tr><td><code>app_name</code></td><td>string</td><td>ชื่อแอปที่อ่านได้จาก notification</td></tr>
+        <tr><td><code>title</code> / <code>text</code></td><td>string</td><td>ข้อความที่ผ่านการรวมและตัดประโยคซ้ำแล้ว</td></tr>
+        <tr><td><code>raw_text</code></td><td>string</td><td>ข้อความดิบก่อนประมวลผล ใช้ debug</td></tr>
+        <tr><td><code>direction</code></td><td>enum</td><td><code>IN</code> / <code>OUT</code> / <code>UNKNOWN</code></td></tr>
+        <tr><td><code>amount</code></td><td>number</td><td>ยอดเงินหน่วยบาท ทศนิยม 2 ตำแหน่ง</td></tr>
+        <tr><td><code>amount_cents</code></td><td>integer</td><td>ยอดเงินหน่วยสตางค์ ไม่มีปัญหาทศนิยมลอยตัว</td></tr>
+        <tr><td><code>amount_text</code></td><td>string</td><td>ยอดเงินตามที่ปรากฏในข้อความ</td></tr>
+        <tr><td><code>currency</code></td><td>string</td><td>ค่าเริ่มต้น <code>THB</code></td></tr>
+        <tr><td><code>occurred_at</code></td><td>epoch ms</td><td>เวลาที่เกิดเหตุการณ์ตามที่แอปตีความ</td></tr>
+        <tr><td><code>received_at</code></td><td>epoch ms</td><td>เวลาที่แอปได้รับ notification</td></tr>
+        <tr><td><code>device_id</code></td><td>string</td><td>id เครื่องที่แอปสร้างครั้งแรกและเก็บไว้</td></tr>
+        <tr><td><code>app_version</code></td><td>string</td><td>เวอร์ชันแอปผู้ส่ง</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>ค่า direction</h3>
+  <p>
+    <span class="seat in"></span><code>IN</code> เงินเข้า ·
+    <span class="seat out"></span><code>OUT</code> เงินออก ·
+    <span class="seat unk"></span><code>UNKNOWN</code> อ่านทิศทางไม่ได้
+  </p>
+</section>
+
+<section>
+  <h2><span class="num">04</span>การตอบกลับที่แนะนำ</h2>
+  <p>ตอบเร็วและสั้น แอปอ่าน response แค่ 400 ตัวอักษรแรกเพื่อแสดงสถานะ</p>
+<pre><code><span class="c">HTTP/1.1 200 OK</span>
+<span class="k">Content-Type</span>: application/json
+
+{
+  <span class="k">"ok"</span>: <span class="n">true</span>,
+  <span class="k">"event_id"</span>: <span class="s">"com.kasikorn.retail.mbanking.wap:a1b2c3d4:1783500000000"</span>
+}</code></pre>
+  <div class="note">
+    <b>ควรตอบ 200 ภายในไม่กี่วินาที</b> ถ้าปลายทางต้องประมวลผลนาน ให้ตอบรับก่อนแล้วค่อยทำงานเบื้องหลัง
+    เพราะเกิน 12 วินาทีแอปจะถือว่า timeout และเก็บรายการไว้ retry
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">05</span>คิว การส่งซ้ำ และการกันซ้ำ</h2>
+  <div class="grid">
+    <div class="cell"><div class="label">คิวรอส่งสูงสุด</div><div class="value">80</div><div class="sub">รายการล่าสุดที่เก็บไว้</div></div>
+    <div class="cell"><div class="label">รายการในเครื่อง</div><div class="value">20</div><div class="sub">เก็บไว้แสดงในแอป</div></div>
+    <div class="cell"><div class="label">กันซ้ำรายการเดิม</div><div class="value">3 นาที</div><div class="sub">fingerprint เดียวกัน</div></div>
+    <div class="cell"><div class="label">กันซ้ำข้ามแอป</div><div class="value">2 นาที</div><div class="sub">ทิศทาง + ยอดเท่ากัน คนละ package</div></div>
+  </div>
+  <ul>
+    <li>ส่งไม่สำเร็จ → เก็บในคิวและบันทึกสถานะล่าสุดไว้ในหน้า Dashboard</li>
+    <li>คิวจะถูกส่งซ้ำเมื่อมีการเรียก <code>flushPending()</code> (เช่นตอนเปิดแอปหรือกดส่งทดสอบ)</li>
+    <li>ปลายทางควรกันซ้ำด้วย <code>event_id</code> เพราะการ retry อาจทำให้เกิดการส่งซ้ำได้</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="num">06</span>โหมด Discord Webhook</h2>
+  <p>
+    ถ้า endpoint มีคำว่า <code>discord.com/api/webhooks/</code> หรือ <code>discordapp.com/api/webhooks/</code>
+    แอปจะสลับ payload เป็น Discord embed อัตโนมัติ ไม่ใช่ JSON ปกติ
+  </p>
+<pre><code>{
+  <span class="k">"username"</span>: <span class="s">"Easy Sync"</span>,
+  <span class="k">"allowed_mentions"</span>: { <span class="k">"parse"</span>: [] },
+  <span class="k">"embeds"</span>: [{
+    <span class="k">"title"</span>: <span class="s">"Easy Sync • เงินเข้า"</span>,
+    <span class="k">"description"</span>: <span class="s">"เงินเข้า\nรับโอน 1,234.56 บาท"</span>,
+    <span class="k">"color"</span>: <span class="n">1482885</span>,
+    <span class="k">"timestamp"</span>: <span class="s">"2026-11-20T10:00:00.123Z"</span>,
+    <span class="k">"fields"</span>: [
+      { <span class="k">"name"</span>: <span class="s">"ยอดเงิน"</span>,       <span class="k">"value"</span>: <span class="s">"+฿1,234.56"</span>, <span class="k">"inline"</span>: <span class="n">true</span> },
+      { <span class="k">"name"</span>: <span class="s">"ประเภท"</span>,        <span class="k">"value"</span>: <span class="s">"เงินเข้า"</span>,   <span class="k">"inline"</span>: <span class="n">true</span> },
+      { <span class="k">"name"</span>: <span class="s">"แอปต้นทาง"</span>,     <span class="k">"value"</span>: <span class="s">"K PLUS"</span>,     <span class="k">"inline"</span>: <span class="n">true</span> },
+      { <span class="k">"name"</span>: <span class="s">"Package"</span>,        <span class="k">"value"</span>: <span class="s">"com.kasikorn.retail.mbanking.wap"</span> },
+      { <span class="k">"name"</span>: <span class="s">"Device ID"</span>,      <span class="k">"value"</span>: <span class="s">"generated-device-id"</span> },
+      { <span class="k">"name"</span>: <span class="s">"Event ID"</span>,       <span class="k">"value"</span>: <span class="s">"..."</span> },
+      { <span class="k">"name"</span>: <span class="s">"ข้อความแจ้งเตือน"</span>, <span class="k">"value"</span>: <span class="s">"..."</span> }
+    ],
+    <span class="k">"footer"</span>: { <span class="k">"text"</span>: <span class="s">"Easy Sync 1.4.0 • Mobile Banking Notification"</span> }
+  }]
+}</code></pre>
+
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Direction</th><th>สี embed</th><th>หัวข้อ</th></tr></thead>
+      <tbody>
+        <tr><td><code>IN</code></td><td><code>#16A085</code> เขียว</td><td>Easy Sync • เงินเข้า</td></tr>
+        <tr><td><code>OUT</code></td><td><code>#E74C3C</code> แดง</td><td>Easy Sync • เงินออก</td></tr>
+        <tr><td><code>UNKNOWN</code></td><td><code>#3462DB</code> น้ำเงิน</td><td>Easy Sync • พบธุรกรรม</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    <code>description</code> จะไม่ซ้ำ title ถ้าข้อความนั้นมี title อยู่แล้ว และถูกจำกัดความยาวที่ 3,500 ตัวอักษร
+    ส่วน field ข้อความแจ้งเตือนเต็มถูกจำกัดที่ 900 ตัวอักษร
+  </p>
+</section>
+
+<section>
+  <h2><span class="num">07</span>Mock API ในโปรเจกต์</h2>
+  <p>ใช้ทดสอบบนคอมโดยไม่ต้องมี API จริง อยู่ที่โฟลเดอร์ <code>mock-api/</code></p>
+
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Method</th><th>Path</th><th>ทำอะไร</th></tr></thead>
+      <tbody>
+        <tr><td><code>GET</code></td><td><code>/health</code></td><td>ตอบ <code>{"ok":true,"service":"Easy Sync mock API"}</code></td></tr>
+        <tr><td><code>POST</code></td><td><code>/easysync/webhook</code></td><td>บันทึก payload ลง <code>mock-api/logs/events.jsonl</code></td></tr>
+        <tr><td>อื่น ๆ</td><td>—</td><td>ตอบ <code>404</code> พร้อมรายการ endpoint ที่มี</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+<pre><code><span class="c"># เริ่ม</span>
+powershell -ExecutionPolicy Bypass -File .\mock-api\start.ps1
+
+<span class="c"># เช็ก</span>
+Invoke-RestMethod http://127.0.0.1:3000/health
+
+<span class="c"># ต่อมือถือผ่าน ADB</span>
+.\.android-sdk\platform-tools\adb.exe reverse tcp:3000 tcp:3000
+
+<span class="c"># endpoint ที่กรอกในแอป</span>
+http://127.0.0.1:3000/easysync/webhook</code></pre>
+
+  <div class="note">
+    Mock server รับ body สูงสุด <b>1 MB</b> ถ้า JSON ผิดรูปจะตอบ <code>400</code> พร้อม <code>error</code>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">08</span>ทดสอบด้วย cURL</h2>
+<pre><code>curl -X POST http://127.0.0.1:3000/easysync/webhook \
+  -H <span class="s">"Content-Type: application/json; charset=utf-8"</span> \
+  -d <span class="s">'{
+    "event_id": "manual-test:0001",
+    "source": "manual_test",
+    "package_name": "com.easysync.app",
+    "app_name": "Easy Sync",
+    "direction": "IN",
+    "amount": 12.34,
+    "amount_cents": 1234,
+    "currency": "THB",
+    "device_id": "dev-local"
+  }'</span></code></pre>
+</section>
+
+<section>
+  <h2><span class="num">09</span>ปัญหาที่พบบ่อย</h2>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>อาการ</th><th>สาเหตุ / วิธีแก้</th></tr></thead>
+      <tbody>
+        <tr><td>สถานะ “รอตั้งค่า API endpoint”</td><td>ยังไม่ได้กรอก endpoint หรือค่าเดิมถูกล้าง</td></tr>
+        <tr><td>HTTP 404 / 405</td><td>path ผิด หรือปลายทางไม่รับ <code>POST</code></td></tr>
+        <tr><td>ส่งไม่สำเร็จบ่อย</td><td>เน็ตมือถือไม่เสถียร หรือปลายทางช้าเกิน 12 วินาที</td></tr>
+        <tr><td>ไม่เห็นรายการใหม่</td><td>ยังไม่เปิด Notification Access หรือข้อความถูกตัวกรองตัดออก</td></tr>
+        <tr><td>รายการเดียวกันขึ้นสองครั้ง</td><td>ธนาคารสองแอปรายงานซ้ำ เกินหน้าต่าง 2 นาที ให้ปลายทาง dedupe ด้วย <code>event_id</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  Easy Sync 1.4.0 · เอกสารนี้อ้างอิงจากโค้ดจริงในโปรเจกต์:
+  <code>ApiClient.java</code>, <code>SyncEvent.java</code>, <code>DiscordWebhookPayload.java</code>, <code>SyncStore.java</code>, <code>mock-api/server.js</code>
+</footer>
+
+</div>
+</body>
+</html>
