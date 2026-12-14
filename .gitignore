@@ -1,0 +1,18 @@
+.gradle/
+.android-sdk/
+.tmp/
+.freebuff/
+build/
+app/build/
+local.properties
+
+# Signing material — never commit
+*.jks
+*.keystore
+keystore.properties
+
+# Local output and logs
+build-log.txt
+tree.txt
+*.log
+mock-api/logs/
