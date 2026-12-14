@@ -236,6 +236,16 @@ powershell -ExecutionPolicy Bypass -File .\mock-api\stop.ps1
 Unit test ครอบคลุม: การแยกเงินเข้า/ออก, การเลือกยอดเงิน, การกรองโฆษณา, การกรองรายการไม่สำเร็จ,
 duplicate detection, retry/backoff, queue thresholds, HTTPS policy และการอ่านผลตอบกลับ API
 
+## ภาพหน้าจอ
+
+ถ่ายจากเครื่องจริง (Android 16, 720x1608) ปิดข้อมูลส่วนตัวแล้ว: ชื่อบัญชี, endpoint, device ID และเลขบัญชี
+
+| หน้าแรก | API |
+| --- | --- |
+| <img src="docs/screenshots/01-home.png" width="260" alt="หน้าแรก แสดงยอดสุทธิวันนี้"> | <img src="docs/screenshots/02-api.png" width="260" alt="หน้า API แสดงช่อง endpoint"> |
+| **รายการ** | **ตั้งค่า** |
+| <img src="docs/screenshots/03-records.png" width="260" alt="หน้ารายการ แบ่งกลุ่มตามวัน"> | <img src="docs/screenshots/04-settings.png" width="260" alt="หน้าตั้งค่า แสดงสถานะคิว"> |
+
 ## สัญญาอนุญาต
 
 MIT ดูที่ [LICENSE](LICENSE)

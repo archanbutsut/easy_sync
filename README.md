@@ -181,4 +181,10 @@ MIT. See [LICENSE](LICENSE).
 
 ## Screenshots
 
-Screenshots are not in the repository yet. Add them to `docs/screenshots/` and link them here.
+Taken on a real device (Android 16, 720x1608). Personal data is masked: account names, the API endpoint, the device ID and account numbers.
+
+| Home | API |
+| --- | --- |
+| <img src="docs/screenshots/01-home.png" width="260" alt="Home page with today's net amount"> | <img src="docs/screenshots/02-api.png" width="260" alt="API page with the endpoint field"> |
+| **Records** | **Settings** |
+| <img src="docs/screenshots/03-records.png" width="260" alt="Records page grouped by day"> | <img src="docs/screenshots/04-settings.png" width="260" alt="Settings page with queue state"> |
